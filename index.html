@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tiny Todo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tiny Todo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<style>
+:root{--bg:#dfe8c8;--card:#f6f2de;--ink:#2b3a2e;--muted:#6f7d68;--moss:#52944f;--berry:#c8553d;--cream:#f6f2de}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d2a22;--card:#2a3b30;--ink:#e6ead0;--muted:#9bab92;--moss:#6fb36a;--berry:#e8795f;--cream:#1d2a22}}
+:root[data-theme="dark"]{--bg:#1d2a22;--card:#2a3b30;--ink:#e6ead0;--muted:#9bab92;--moss:#6fb36a;--berry:#e8795f;--cream:#1d2a22}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:ui-monospace,"SF Mono",Menlo,"Courier New",monospace;font-size:19px;line-height:1.25}
+main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(60px + env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;gap:12px;margin:6px 0 20px}
+h1{font-family:ui-monospace,"SF Mono",Menlo,"Courier New",monospace;font-size:17px;font-weight:700;margin:0;letter-spacing:2px;text-transform:uppercase}
+#logo{width:40px;height:40px;image-rendering:pixelated}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;font-family:ui-monospace,"SF Mono",Menlo,"Courier New",monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--ink);background:var(--card);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:12px 2px;cursor:pointer}
+.tab.on{background:var(--moss);color:var(--cream);transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.add{display:flex;gap:8px;margin-bottom:18px}
+.add input{flex:1;min-width:0;font:inherit;font-size:18px;color:var(--ink);background:var(--card);border:3px solid var(--ink);padding:8px 10px;border-radius:0}
+.add input::placeholder{color:var(--muted)}
+.add button{font-family:ui-monospace,"SF Mono",Menlo,"Courier New",monospace;font-size:22px;font-weight:700;color:var(--cream);background:var(--berry);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:0 16px;cursor:pointer;border-radius:0}
+.add button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+li{padding:10px 12px;border-bottom:2px dashed var(--muted)}
+li:last-child{border-bottom:0}
+.row{display:flex;align-items:center;gap:12px}
+.chk{width:26px;height:26px;flex:none;border:3px solid var(--ink);background:var(--card);padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:0}
+li.done .chk{background:var(--moss)}
+li.done .chk::after{content:"";width:10px;height:10px;background:var(--cream)}
+.t{flex:1;word-break:break-word;cursor:pointer;padding:4px 0}
+li.done .t{text-decoration:line-through;color:var(--muted)}
+.due{font-size:15px;color:var(--muted);white-space:nowrap}
+li.late .due{color:var(--berry)}
+.panel{margin:10px 0 4px 38px;display:flex;flex-direction:column;gap:10px;font-size:16px}
+.panel label{color:var(--muted)}
+.panel input{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--ink);padding:4px 6px;max-width:100%;border-radius:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip,.link{font:inherit;font-size:16px;color:var(--ink);background:none;border:2px solid var(--ink);padding:2px 10px;cursor:pointer;border-radius:0}
+.chip.on{background:var(--ink);color:var(--cream)}
+.link{border-color:transparent;color:var(--muted);text-decoration:underline;padding:2px 4px}
+.link.del{color:var(--berry)}
+.note{color:var(--muted);font-size:14px}
+.empty{color:var(--muted);text-align:center;padding:30px 10px;border:0}
+.clear{display:block;margin:18px auto 0;font:inherit;color:var(--muted);background:none;border:0;text-decoration:underline;cursor:pointer}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;background:var(--ink);color:var(--cream);border:3px solid var(--ink);padding:10px 12px;display:none;align-items:center;gap:10px}
+#toast.on{display:flex}
+#toast span{flex:1}
+#toast button{font:inherit;color:var(--ink);background:var(--cream);border:0;padding:2px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<header><canvas id="logo" width="32" height="32"></canvas><h1>Tiny Todo</h1></header>
+<div class="tabs" id="tabs"></div>
+<div class="add"><input id="in" placeholder="Add a task…" autocomplete="off" enterkeyhint="done"><button id="go" aria-label="Add">+</button></div>
+<ul id="list"></ul>
+<button class="clear" id="clr">Clear finished</button>
+</main>
+<div id="toast"><span id="tmsg"></span><button id="tok">ok</button></div>
+<script>
+var TREE=["................",".......yy.......","......gllg......",".....gllllg.....","......gllg......",".....gllllg.....","....gllllllg....",".....gllllg.....","....gllllllg....","...gllllllllg...","..gllllllllllg..","..gggggggggggg..",".......bb.......",".......bb.......","......bbbb......","................"];
+var COL={g:"#2d6a4f",l:"#52b788",b:"#7f5539",y:"#f2cc8f"};
+function paint(c,px,ox,oy){TREE.forEach(function(r,y){for(var x=0;x<16;x++){var k=r[x];if(k!=="."){c.fillStyle=COL[k];c.fillRect(ox+x*px,oy+y*px,px,px)}}})}
+try{var lc=document.getElementById("logo").getContext("2d");lc.imageSmoothingEnabled=false;paint(lc,2,0,0)}catch(e){}
+var B=[["today","Today"],["week","Week"],["someday","Someday"]];
+var cur="today",openId=null,items=[];
+try{items=JSON.parse(localStorage.getItem("todo-items")||"[]")}catch(e){items=[]}
+items.forEach(function(i){if(!i.id)i.id=Math.random().toString(36).slice(2)});
+function save(){try{localStorage.setItem("todo-items",JSON.stringify(items))}catch(e){toast("Could not save on this device")}}
+function fmt(s){return new Date(s).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}
+function toast(m){document.getElementById("tmsg").textContent="🔔 "+m;document.getElementById("toast").className="on"}
+document.getElementById("tok").onclick=function(){document.getElementById("toast").className=""};
+function render(){
+ var tabs=document.getElementById("tabs");tabs.innerHTML="";
+ B.forEach(function(b){var n=items.filter(function(i){return i.b===b[0]&&!i.d}).length;var el=document.createElement("button");el.className="tab"+(b[0]===cur?" on":"");el.textContent=b[1]+(n?" "+n:"");el.onclick=function(){cur=b[0];openId=null;render()};tabs.appendChild(el)});
+ var ul=document.getElementById("list");ul.innerHTML="";var all=items.filter(function(i){return i.b===cur});var vis=all.filter(function(i){return !i.d}).concat(all.filter(function(i){return i.d}));
+ if(!vis.length){var e=document.createElement("li");e.className="empty";e.textContent=cur==="someday"?"Toss future ideas in here.":"All clear. Enjoy the quiet.";ul.appendChild(e)}
+ vis.forEach(function(i){var li=document.createElement("li");var late=i.due&&!i.d&&new Date(i.due).getTime()<Date.now();li.className=(i.d?"done ":"")+(late?"late":"");var row=document.createElement("div");row.className="row";var c=document.createElement("button");c.className="chk";c.setAttribute("aria-label","Done");c.onclick=function(){i.d=!i.d;save();render()};var t=document.createElement("span");t.className="t";t.textContent=i.t;t.onclick=function(){openId=openId===i.id?null:i.id;render()};row.append(c,t);if(i.due){var d=document.createElement("span");d.className="due";d.textContent=fmt(i.due);row.appendChild(d)}li.appendChild(row);
+ if(openId===i.id){var p=document.createElement("div");p.className="panel";var lb=document.createElement("label");lb.textContent="Remind me";var inp=document.createElement("input");inp.type="datetime-local";inp.value=i.due||"";inp.onchange=function(){i.due=inp.value||null;i.n=false;save();render()};lb.appendChild(document.createElement("br"));lb.appendChild(inp);p.appendChild(lb);var ch=document.createElement("div");ch.className="chips";B.forEach(function(b){var k=document.createElement("button");k.className="chip"+(i.b===b[0]?" on":"");k.textContent=b[1];k.onclick=function(){i.b=b[0];cur=b[0];save();render()};ch.appendChild(k)});p.appendChild(ch);var ac=document.createElement("div");ac.className="chips";if(i.due){var cl=document.createElement("button");cl.className="link";cl.textContent="clear reminder";cl.onclick=function(){i.due=null;save();render()};ac.appendChild(cl)}var rm=document.createElement("button");rm.className="link del";rm.textContent="delete";rm.onclick=function(){items=items.filter(function(x){return x!==i});openId=null;save();render()};ac.appendChild(rm);p.appendChild(ac);if(i.due){var n=document.createElement("div");n.className="note";n.textContent="Reminder checks while the app is open. It cannot alert when the app is closed.";p.appendChild(n)}li.appendChild(p)}ul.appendChild(li)})
+}
+function add(){var f=document.getElementById("in"),v=f.value.trim();if(!v)return;items.unshift({id:Math.random().toString(36).slice(2),t:v,b:cur,d:false});f.value="";save();render()}
+document.getElementById("go").onclick=add;document.getElementById("in").onkeydown=function(e){if(e.key==="Enter")add()};
+document.getElementById("clr").onclick=function(){items=items.filter(function(i){return !(i.b===cur&&i.d)});save();render()};
+function tick(){var now=Date.now(),hits=[];items.forEach(function(i){if(i.due&&!i.d&&!i.n&&new Date(i.due).getTime()<=now){i.n=true;hits.push(i)}});if(!hits.length)return;save();toast(hits.map(function(i){return i.t}).join(" · "));render()}
+setInterval(tick,15000);document.addEventListener("visibilitychange",tick);render();tick();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(err){console.log("Offline setup unavailable:",err)})})}
+</script>
+</body>
+</html>
