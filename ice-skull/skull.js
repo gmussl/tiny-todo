@@ -48,10 +48,10 @@ export function skullSDF(px, py, pz) {
   const y = py, z = pz;
 
   // cranium + face mass
-  let d = ellipsoid(x, y, z, 0, 0.3, -0.12, 0.78, 0.74, 0.88);
-  d = smin(d, ellipsoid(x, y, z, 0, -0.3, 0.4, 0.56, 0.52, 0.5), 0.25);
+  let d = ellipsoid(x, y, z, 0, 0.26, -0.1, 0.72, 0.68, 0.86);
+  d = smin(d, ellipsoid(x, y, z, 0, -0.3, 0.4, 0.5, 0.5, 0.5), 0.22);
   // cheekbones (zygomatic) sweeping back toward the ear
-  d = smin(d, capsule(x, y, z, 0.46, -0.2, 0.6, 0.76, -0.1, 0.06, 0.12), 0.12);
+  d = smin(d, capsule(x, y, z, 0.42, -0.22, 0.62, 0.74, -0.12, 0.04, 0.09), 0.08);
   // brow ridge, hugging the sockets
   d = smin(d, ellipsoid(x, y, z, 0.28, 0.2, 0.6, 0.3, 0.09, 0.2), 0.12);
   // temple hollow
@@ -69,11 +69,11 @@ export function skullSDF(px, py, pz) {
   d = smax(d, -ellipsoid(x, y, z, 0.8, -0.18, -0.05, 0.1, 0.1, 0.1), 0.04);
 
   // mandible: ramus -> body -> chin, chunkier and tucked under the cheekbones
-  let m = capsule(x, y, z, 0.68, -0.14, 0.0, 0.6, -0.78, 0.04, 0.115);
-  m = smin(m, capsule(x, y, z, 0.6, -0.78, 0.04, 0.26, -0.94, 0.6, 0.12), 0.1);
-  m = smin(m, capsule(x, y, z, 0.26, -0.94, 0.6, 0.0, -0.95, 0.68, 0.12), 0.1);
+  let m = capsule(x, y, z, 0.64, -0.14, 0.0, 0.56, -0.8, 0.02, 0.095);
+  m = smin(m, capsule(x, y, z, 0.56, -0.8, 0.02, 0.24, -0.97, 0.58, 0.09), 0.07);
+  m = smin(m, capsule(x, y, z, 0.24, -0.97, 0.58, 0.0, -0.98, 0.66, 0.095), 0.07);
   // coronoid process
-  m = smin(m, capsule(x, y, z, 0.64, -0.2, 0.05, 0.58, -0.02, 0.24, 0.06), 0.06);
+  m = smin(m, capsule(x, y, z, 0.6, -0.2, 0.04, 0.54, -0.02, 0.2, 0.05), 0.05);
   d = Math.min(d, m);
 
   // chiselled irregularity — large facets + fine grain
