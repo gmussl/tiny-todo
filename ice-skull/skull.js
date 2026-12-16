@@ -79,7 +79,7 @@ export function skullSDF(px, py, pz) {
   // chiselled irregularity — large facets + fine grain
   const n1 = noise3(px * 3, py * 3, pz * 3);
   const facet = Math.round(n1 * 3) / 3; // stepped -> flat-ish planes with soft crease lines
-  d += 0.016 * (0.6 * facet + 0.4 * n1) + 0.003 * noise3(px * 14, py * 14, pz * 14);
+  d += 0.006 * (0.6 * facet + 0.4 * n1) + 0.0015 * noise3(px * 14, py * 14, pz * 14);
   return d;
 }
 
@@ -162,6 +162,40 @@ export function meshSDF(sdf, min, max, step) {
   return geo;
 }
 
+// Deterministic PRNG so the carving is identical every load.
+function rng(seed) {
+  return () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 1013904223 | 0) >>> 0) / 4294967295;
+}
+
+// Chisel facets: planes tangent to the skull's outer hull, pushed in by a random depth.
+function makeChiseledSDF(base, supportMesh) {
+  const N = 72, rand = rng(7);
+  const dirs = [];
+  for (let i = 0; i < N; i++) { // fibonacci sphere, x >= 0 only (skull is symmetric)
+    const y = 1 - (2 * (i + 0.5)) / N, r = Math.sqrt(1 - y * y), a = i * 2.399963;
+    dirs.push([Math.abs(Math.cos(a) * r), y, Math.sin(a) * r]);
+  }
+  const pos = supportMesh.attributes.position.array;
+  const planes = dirs.map(([nx, ny, nz]) => {
+    let h = -Infinity;
+    for (let p = 0; p < pos.length; p += 3) if (pos[p + 1] > -0.5) h = Math.max(h, nx * Math.abs(pos[p]) + ny * pos[p + 1] + nz * pos[p + 2]);
+    return [nx, ny, nz, h - (0.015 + rand() * 0.04)];
+  });
+  return (px, py, pz) => {
+    const x = Math.abs(px);
+    let d = base(px, py, pz);
+    if (d > 0.12 || py < -0.45) return d;
+    const fade = 0.8 * Math.max(0, -0.05 - py); // planes slide outward lower down: no hard ledge // far from the surface: no need to test planes
+    for (let i = 0; i < planes.length; i++) {
+      const q = planes[i];
+      d = smax(d, q[0] * x + q[1] * py + q[2] * pz - q[3] - fade, 0.012);
+    }
+    return d;
+  };
+}
+
 export function buildSkullGeometry(step = 0.02) {
-  return meshSDF(skullSDF, [-1.05, -1.25, -1.1], [1.05, 1.1, 1.15], step);
+  const min = [-1.05, -1.25, -1.1], max = [1.05, 1.1, 1.15];
+  const rough = meshSDF(skullSDF, min, max, 0.05); // only used to measure the hull
+  return meshSDF(makeChiseledSDF(skullSDF, rough), min, max, step);
 }
